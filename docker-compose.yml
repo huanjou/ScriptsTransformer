@@ -1,0 +1,84 @@
+version: '3.8'
+
+services:
+  app:
+    build:
+      context: .
+      target: prod
+    container_name: formatter_app
+    ports:
+      - "8000:8000"
+    environment:
+      - DB_CONNECTION=pgsql
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_DATABASE=formatter_db
+      - DB_USERNAME=user
+      - DB_PASSWORD=password
+      - QUEUE_CONNECTION=redis
+      - REDIS_HOST=redis
+      - LOG_CHANNEL=json
+    command: php artisan serve --host=0.0.0.0 --port=8000
+    depends_on:
+      - postgres
+      - redis
+
+  worker:
+    build:
+      context: .
+      target: prod
+    container_name: formatter_worker
+    environment:
+      - DB_CONNECTION=pgsql
+      - DB_HOST=postgres
+      - QUEUE_CONNECTION=redis
+      - REDIS_HOST=redis
+      - LOG_CHANNEL=json
+    command: php artisan queue:work
+    depends_on:
+      - redis
+      - postgres
+
+  postgres:
+    image: postgres:15-alpine
+    container_name: formatter_postgres
+    environment:
+      - POSTGRES_DB=formatter_db
+      - POSTGRES_USER=user
+      - POSTGRES_PASSWORD=password
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U user -d formatter_db" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  migrations:
+    build:
+      context: .
+      target: prod
+    container_name: formatter_migrations
+    environment:
+      - DB_CONNECTION=pgsql
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_DATABASE=formatter_db
+      - DB_USERNAME=user
+      - DB_PASSWORD=password
+      - QUEUE_CONNECTION=redis
+      - REDIS_HOST=redis
+    command: php artisan migrate --force
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  redis:
+    image: redis:7-alpine
+    container_name: formatter_redis
+    volumes:
+      - redisdata:/data
+
+volumes:
+  pgdata:
+  redisdata:

@@ -1,0 +1,31 @@
+services:
+  app:
+    build:
+      context: .
+      target: dev
+    volumes:
+      - .:/var/www/html
+    environment:
+      - LOG_CHANNEL=daily
+
+  worker:
+    build:
+      context: .
+      target: dev
+    volumes:
+      - .:/var/www/html
+    environment:
+      - LOG_CHANNEL=daily
+
+  migrations:
+    build:
+      context: .
+      target: dev
+
+  postgres:
+    ports:
+      - "5432:5432"
+
+  redis:
+    ports:
+      - "6379:6379"
